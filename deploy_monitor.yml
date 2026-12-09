@@ -1,0 +1,37 @@
+---
+- name: Deploy Server Health Monitoring System
+  hosts: monitoring_servers
+  become: yes
+
+  tasks:
+    - name: Ensure required packages are installed
+      apt:
+        name:
+          - curl
+          - bc
+        state: present
+        update_cache: yes
+
+    - name: Create monitoring directory
+      file:
+        path: /opt/health-monitor
+        state: directory
+        mode: '0755'
+
+    - name: Copy health_monitor.sh script
+      copy:
+        src: ./health_monitor.sh
+        dest: /opt/health-monitor/health_monitor.sh
+        mode: '0755'
+
+    - name: Copy .env file securely
+      copy:
+        src: ./.env
+        dest: /opt/health-monitor/.env
+        mode: '0600'
+
+    - name: Schedule health monitor cron job every 5 minutes
+      cron:
+        name: "Automated Server Health Monitor"
+        minute: "*/5"
+        job: "/opt/health-monitor/health_monitor.sh >> /opt/health-monitor/monitor.log 2>&1"
