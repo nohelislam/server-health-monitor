@@ -1,0 +1,33 @@
+name: CI Pipeline - Health Monitor
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout repository code
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Lint Bash script using ShellCheck
+      - name: Run ShellCheck on health_monitor.sh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          shellcheck -e SC1091,SC2154 health_monitor.sh
+
+      # 3. Verify Docker image builds cleanly
+      - name: Test Docker image build
+        run: docker build -t health-monitor:ci-test .
+
+      # 4. Validate Ansible Playbook syntax
+      - name: Check Ansible Playbook syntax
+        run: |
+          pip install ansible-core
+          ansible-playbook -i inventory.ini deploy_monitor.yml --syntax-check
